@@ -24,7 +24,7 @@ import numpy as np
 
 from .formats import dff as rwdff
 
-BUILD_VERSION = 1               # changes what's built -> part of the asset cache's identity
+BUILD_VERSION = 2               # changes what's built -> part of the asset cache's identity
 FONT = "DejaVu Sans Mono Book"
 
 # material names DragonFF gives (DEF naming), kept so materials look the same as before
@@ -307,6 +307,9 @@ def _mesh(geo, frame, d, opts):
             faces, mats = geo.tris, geo.tri_mats
     else:
         faces, mats = geo.tris, geo.tri_mats
+        # some exporters write material 0 on every triangle; the game draws the Bin Mesh split, which has them
+        if geo.split_mats is not None and len(np.unique(geo.split_mats)) > len(np.unique(mats)):
+            faces, mats = geo.split_tris, geo.split_mats
     nmat = len(geo.materials)
     order = list(dict.fromkeys(list(geo.split_order) + list(range(nmat))))
     order = [m for m in order if m < nmat]
@@ -458,6 +461,8 @@ def _make_material(desc, images):
     c = desc["color"]
     p.inputs["Base Color"].default_value = (c[0] / 255, c[1] / 255, c[2] / 255, c[3] / 255)
     mat.diffuse_color = (c[0] / 255, c[1] / 255, c[2] / 255, c[3] / 255)
+    if not c[3]:                            # alpha 0: the game doesn't draw it (e.g. a replaced plane's leftover parts)
+        p.inputs["Alpha"].default_value = 0.0
     if desc["surface"] is not None:
         _amb, spec, diff = desc["surface"]
         s = p.inputs.get("Specular IOR Level") or p.inputs.get("Specular")
@@ -472,7 +477,8 @@ def _make_material(desc, images):
         found = images.get(tname)
         node.image = found[0] if found else None
         nt.links.new(node.outputs["Color"], p.inputs["Base Color"])
-        nt.links.new(node.outputs["Alpha"], p.inputs["Alpha"])
+        if c[3]:
+            nt.links.new(node.outputs["Alpha"], p.inputs["Alpha"])
         if desc["uv_anim"]:
             _uv_animation(mat, node, desc["uv_anim"])
     if desc["bump"]:
