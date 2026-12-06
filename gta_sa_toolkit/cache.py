@@ -583,6 +583,7 @@ def _linked(coll, loaded, link_to):
         link_to.children.link(coll)
     for k in loaded.kids:
         for ob in list(k.objects):
+            ob.hide_render = True
             try:
                 ob.hide_set(True)
             except RuntimeError:

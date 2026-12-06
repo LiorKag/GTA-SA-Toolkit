@@ -212,6 +212,8 @@ def _ensure_child_collection(parent, name, hidden=False, exclude=False):
             parent.children.link(coll)
         except RuntimeError:
             pass
+    if hidden:
+        coll.hide_render = True        # the eye only hides it in the viewport; renders would still draw it
     if hidden or exclude:
         lc = _find_layer_collection(bpy.context.view_layer.layer_collection, coll.name)
         if lc:

@@ -99,6 +99,7 @@ def build(d, name, images=None, opts=None, share=None, link_to=None):
             for c in build_collision(models, name + ".dff", link=False):
                 coll.children.link(c)
                 for ob in list(c.objects):
+                    ob.hide_render = True
                     try:
                         ob.hide_set(True)
                     except RuntimeError:
